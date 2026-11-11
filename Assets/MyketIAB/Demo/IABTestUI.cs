@@ -1,5 +1,6 @@
 using UnityEngine;
 using System;
+using System.Collections.Generic;
 using MyketPlugin;
 
 public class IABTestUI : MonoBehaviour
@@ -12,6 +13,8 @@ public class IABTestUI : MonoBehaviour
                 , "com.fanafzar.myketplugin.test3"
                 , "com.fanafzar.myketplugin.monthly_subscribtion_test"
                 , "com.fanafzar.myketplugin.annually_subscribtion_test"};
+
+    private readonly Dictionary<string, MyketPurchase> purchasedProducts = new Dictionary<string, MyketPurchase>();
 
     private Vector2 scrollPosition = Vector2.zero;
 
@@ -40,11 +43,52 @@ public class IABTestUI : MonoBehaviour
     void OnEnable()
     {
         logPanel.OnEnable();
+        IABEventManager.purchaseSucceededEvent += OnPurchaseSucceeded;
+        IABEventManager.queryPurchasesSucceededEvent += OnPurchasesReceived;
+        IABEventManager.queryInventorySucceededEvent += OnInventoryReceived;
+        IABEventManager.consumePurchaseSucceededEvent += OnConsumePurchaseSucceeded;
     }
 
     void OnDisable()
     {
         logPanel.OnDisable();
+        IABEventManager.purchaseSucceededEvent -= OnPurchaseSucceeded;
+        IABEventManager.queryPurchasesSucceededEvent -= OnPurchasesReceived;
+        IABEventManager.queryInventorySucceededEvent -= OnInventoryReceived;
+        IABEventManager.consumePurchaseSucceededEvent -= OnConsumePurchaseSucceeded;
+    }
+
+    private void OnPurchaseSucceeded(MyketPurchase purchase)
+    {
+        if (purchase != null && !string.IsNullOrEmpty(purchase.ProductId))
+        {
+            purchasedProducts[purchase.ProductId] = purchase;
+        }
+    }
+
+    private void OnPurchasesReceived(List<MyketPurchase> purchases)
+    {
+        if (purchases == null) return;
+        foreach (var p in purchases)
+        {
+            if (p != null && !string.IsNullOrEmpty(p.ProductId))
+            {
+                purchasedProducts[p.ProductId] = p;
+            }
+        }
+    }
+
+    private void OnInventoryReceived(List<MyketPurchase> purchases, List<MyketSkuInfo> skus)
+    {
+        OnPurchasesReceived(purchases);
+    }
+
+    private void OnConsumePurchaseSucceeded(MyketPurchase purchase)
+    {
+        if (purchase != null && !string.IsNullOrEmpty(purchase.ProductId))
+        {
+            purchasedProducts.Remove(purchase.ProductId);
+        }
     }
 
     void Start()
@@ -326,20 +370,55 @@ public class IABTestUI : MonoBehaviour
         if (Button("Consume Purchase Test1"))
         {
             Debug.Log("Consuming com.fanafzar.myketplugin.test1...");
-            MyketIAB.consumeProduct("com.fanafzar.myketplugin.test1");
+            purchasedProducts.TryGetValue("com.fanafzar.myketplugin.test1", out var purchase);
+            if (purchase != null)
+            {
+                MyketIAB.consumeProduct("com.fanafzar.myketplugin.test1", purchase);
+            }
+            else
+            {
+                Debug.LogWarning("com.fanafzar.myketplugin.test1 was not found in purchased items. Please purchase or query inventory first.");
+            }
         }
 
         if (Button("Consume Purchase Test2"))
         {
             Debug.Log("Consuming com.fanafzar.myketplugin.test2...");
-            MyketIAB.consumeProduct("com.fanafzar.myketplugin.test2");
+            purchasedProducts.TryGetValue("com.fanafzar.myketplugin.test2", out var purchase);
+            if (purchase != null)
+            {
+                MyketIAB.consumeProduct("com.fanafzar.myketplugin.test2", purchase);
+            }
+            else
+            {
+                Debug.LogWarning("com.fanafzar.myketplugin.test2 was not found in purchased items. Please purchase or query inventory first.");
+            }
         }
 
         if (Button("Consume Multiple Purchases"))
         {
             Debug.Log("Consuming multiple products...");
-            var skus = new string[] { "com.fanafzar.myketplugin.test1", "com.fanafzar.myketplugin.test2" };
-            MyketIAB.consumeProducts(skus);
+            var targetSkus = new string[] { "com.fanafzar.myketplugin.test1", "com.fanafzar.myketplugin.test2" };
+            var skusToConsume = new List<string>();
+            var purchasesToConsume = new List<MyketPurchase>();
+
+            foreach (var sku in targetSkus)
+            {
+                if (purchasedProducts.TryGetValue(sku, out var p) && p != null)
+                {
+                    skusToConsume.Add(sku);
+                    purchasesToConsume.Add(p);
+                }
+            }
+
+            if (skusToConsume.Count > 0)
+            {
+                MyketIAB.consumeProducts(skusToConsume.ToArray(), purchasesToConsume.ToArray());
+            }
+            else
+            {
+                Debug.LogWarning("None of the target products were found in purchased items. Please purchase or query inventory first.");
+            }
         }
 
         if (Button("Test Unavailable Item"))

@@ -48,7 +48,7 @@ namespace MyketPlugin
             OrderId = json["orderId"].Value;
             ProductId = json["productId"].Value;
             DeveloperPayload = json["developerPayload"].Value;
-            Type = json["type"].Value;
+            Type = json["itemType"].Value;
             PurchaseTime = long.Parse(json["purchaseTime"].Value);
             PurchaseState = (MyketPurchaseState)int.Parse(json["purchaseState"].Value);
             PurchaseToken = json["purchaseToken"].Value;

@@ -253,8 +253,8 @@ public class BillingManager : MonoBehaviour
     {
         Debug.Log($"Purchased product: {purchase.ProductId}, Token: {purchase.PurchaseToken}");
         
-        // If consumable (e.g., coins, gems), consume it:
-        MyketIAB.consumeProduct(purchase.ProductId);
+        // If consumable (e.g., coins, gems), consume it by passing the SKU and the purchase object:
+        MyketIAB.consumeProduct(purchase.ProductId, purchase);
     }
 
     void OnPurchaseFailed(string error)
@@ -302,14 +302,16 @@ MyketIAB.purchaseProduct("gem_pack_100", "unique_user_payload_123");
 ```
 
 ### Consuming Purchases
-Consumable items (e.g., in-game coins, energy) must be consumed so the user can purchase them again:
+
+Consumable items (e.g., in-game coins, energy) must be consumed so the user can purchase them again.
+Developers must pass the corresponding `MyketPurchase` object (s):
 
 ```csharp
-// Consume a single product by SKU
-MyketIAB.consumeProduct("gem_pack_100");
+// Consume a single product by SKU and its purchase object
+MyketIAB.consumeProduct("gem_pack_100", purchase);
 
-// Consume multiple products at once
-MyketIAB.consumeProducts(new string[] { "gem_pack_100", "gem_pack_200" });
+// Consume multiple products at once with matching purchase objects
+MyketIAB.consumeProducts(new string[] { "gem_pack_100", "gem_pack_200" }, new MyketPurchase[] { purchase1, purchase2 });
 ```
 
 ### Subscriptions Support
